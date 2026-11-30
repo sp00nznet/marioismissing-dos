@@ -12,6 +12,7 @@
  *   --seconds N       quit after N seconds of emulated time
  *   --keys LIST       scripted input: "ms:KEY[+holdms],..." e.g. "4000:ENTER,6000:ESC"
  *   --mute            silence
+ *   --no-sound        no DIGPAK driver: the game's own silent path
  *   --scale N         window size, multiples of 320x240 (default 3)
  *   --fullscreen      start fullscreen (Alt+Enter toggles)
  *   --hires N         hi-res 3D view at N x 320x200 (default 4 in a window, 0 headless; F10 toggles)
@@ -75,6 +76,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--shot-at") && v) { g_opt.shots = v; i++; }
         else if (!strcmp(a, "--wav") && v) { g_opt.wav = v; i++; }
         else if (!strcmp(a, "--mute")) g_opt.mute = 1;
+        else if (!strcmp(a, "--no-sound")) g_opt.no_sound = 1;
         else if (!strcmp(a, "--trace")) g_opt.trace = 1;
         else if (!strcmp(a, "--scale") && v) { g_opt.scale = atoi(v); i++; }
         else if (!strcmp(a, "--fullscreen")) g_opt.fullscreen = 1;

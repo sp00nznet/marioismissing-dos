@@ -218,6 +218,9 @@ void audio_advance(uint64_t pit_ticks)
         int n = (int)((want - rendered) > 2048 ? 2048 : (want - rendered));
         for (int i = 0; i < n; i++) {
             int s = opl_sample() + sb_sample();
+#ifndef BSTONE_SELFTEST
+            s += digpak_sample();               /* the voices (digpak.c) */
+#endif
             if (spk_on) { spk_phase += spk_step; if (spk_phase >= 1) spk_phase -= 1; s += spk_phase < 0.5 ? 3000 : -3000; }
             if (g_opt.mute) s = 0;
             if (s > 32767) s = 32767; if (s < -32768) s = -32768;

@@ -72,6 +72,7 @@ build\Release\selftest.exe                                          # the hardwa
 | `--shot FILE.bmp`, `--shot-at "ms:file.bmp,..."` | the last frame at exit, or frames at emulated times |
 | `--wav OUT.wav` | write the audio |
 | `--mute`, `--scale N`, `--fullscreen`, `--display sharp\|pixel\|crt` | sound off, window size, fullscreen (Alt+Enter toggles), display mode |
+| `--no-sound` | no DIGPAK driver: the game's own silent path (voices off) |
 | `--trace` | log DOS calls to stderr |
 
 The full list is at the top of [`src/main.c`](src/main.c).

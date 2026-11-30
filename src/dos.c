@@ -160,7 +160,17 @@ static FILE *open_game(const char *dosname, int mode /*0 r,1 w,2 rw*/, int creat
     if (create) return fopen(sp, "w+b");
     if (mode == 0) {
         FILE *f = fopen(sp, "rb");
-        return f ? f : fopen(dp, "rb");
+        if (!f) f = fopen(dp, "rb");
+        if (!f && b != dosname) {          /* a subfolder of the game's: VOICE\YK\YK00A.SND */
+            char rel[256], *q;
+            const char *r = dosname[0] && dosname[1] == ':' ? dosname + 2 : dosname;
+            while (*r == '\\' || *r == '/') r++;
+            snprintf(rel, sizeof rel, "%s", r);
+            for (q = rel; *q; q++) if (*q == '\\') *q = '/';
+            join(dp, sizeof dp, g_opt.datadir, rel);
+            f = fopen(dp, "rb");
+        }
+        return f;
     }
     if (!exists(sp) && exists(dp)) copy_file(dp, sp);
     return fopen(sp, "r+b");
@@ -382,6 +392,9 @@ void dos_boot(CPU *cpu)
     /* After the image: its resident overlays (tools/lift.py) reach into F000.
      * The EMS driver's name where INT 67h points, for programs that look there. */
     memcpy(m + STUB_SEG * 16 + 0x0A, "EMMXXXX0", 8);
+    /* DIGPAK's mark 6 bytes before its INT 66h handler, which the game's
+     * CheckIn looks for before it plays anything (digpak.c) */
+    if (!g_opt.no_sound) memcpy(m + STUB_SEG * 16 + 0x66 - 6, "KERN", 4);
 
     cpu->cs = (uint16_t)(g_load_seg + g_entry_cs); cpu->ip = g_entry_ip;
     cpu->ss = (uint16_t)(g_load_seg + g_entry_ss); cpu->sp = g_entry_sp;
@@ -467,12 +480,13 @@ void dos_int21(CPU *c)
     }
     case 0x3D: {
         read_asciiz(c->ds, c->dx, name, sizeof name);
-        /* No sound card: the game loads DIGPAK/MIDPAK drivers from these files
-         * and, without them, takes its own silent path. A loaded driver that
-         * does nothing makes its voice clips fail (Error -5009).
-         * ponytail: silence; sound means modelling their INT 66h API. */
-        if (!_stricmp(base_name(name), "SOUNDRV.COM") || !_stricmp(base_name(name), "MIDPAK.COM")) {
-            trace("[dos] open %s -> hidden (no sound card)\n", name);
+        /* The game loads DIGPAK (SOUNDRV.COM) and MIDPAK (MIDPAK.COM) into its
+         * heap; their init entry is answered by machine.c and INT 66h by
+         * digpak.c, which plays the digitized voices. MIDPAK (XMIDI music)
+         * is not modelled yet: without its file the game skips the music.
+         * --no-sound hides both, the game's own silent path. */
+        if ((g_opt.no_sound && !_stricmp(base_name(name), "SOUNDRV.COM")) || !_stricmp(base_name(name), "MIDPAK.COM")) {
+            trace("[dos] open %s -> hidden\n", name);
             fail(c, 2); break;
         }
         if (!_stricmp(base_name(name), "EMMXXXX0")) {     /* the EMS driver's device */
@@ -932,9 +946,7 @@ int bios_builtin(CPU *c, unsigned n)
         return 1;
     case 0x33: mouse_int33(c); return 1;
     case 0x67: ems_int67(c); return 1;
-    case 0x66:                                      /* DIGPAK/MIDPAK API: no card, silence */
-        trace("[snd] INT 66h AX=%04X -> 0\n", c->ax);
-        c->ax = 0; return 1;
+    case 0x66: digpak_int66(c); return 1;           /* DIGPAK (digpak.c) */
     }
     if (n < 8 || (n >= 0x70 && n < 0x78) || (n >= 0x0A && n < 0x10)) return 1;   /* spurious IRQs */
     return 0;

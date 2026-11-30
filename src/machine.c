@@ -308,8 +308,8 @@ void dispatch_far(CPU *cpu, uint16_t seg, uint16_t off)
     const uint8_t *p = &cpu->mem[((uint32_t)seg * 16 + off) & 0xFFFFF];
     /* John Ratcliff's DIGPAK/MIDPAK drivers (SOUNDRV.COM, MIDPAK.COM), which
      * the game loads into its heap and initialises through the jump table at
-     * offset 200h. They are not the game's code; say "no driver".
-     * ponytail: silence. Sound means modelling their INT 66h API instead. */
+     * offset 200h. They are not the game's code: their init and deinit
+     * answer AX=0, "installed", and digpak.c answers INT 66h. */
     {
         const uint8_t *jt = &cpu->mem[((uint32_t)seg * 16 + 0x200) & 0xFFFFF];
         if (off >= 0x200 && off < 0x240 && (off - 0x200) % 3 == 0 && jt[0] == 0xE9 && jt[3] == 0xE9) {
@@ -430,7 +430,7 @@ void recomp_tick(CPU *cpu)
         irq(cpu, 1);
     }
     if (sb_irq_pending() && irq_ok(cpu, sb_irq_line())) { sb_irq_ack(); irq(cpu, sb_irq_line()); }
-    if (cpu->flags & FLAG_IF) { void mouse_deliver(CPU *); mouse_deliver(cpu); }
+    if (cpu->flags & FLAG_IF) { void mouse_deliver(CPU *); mouse_deliver(cpu); digpak_deliver(cpu); }
 
     host_frame();
     busy = 0;

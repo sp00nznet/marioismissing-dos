@@ -52,7 +52,8 @@ line are in **[docs/building.md](docs/building.md)**. Windows only for now:
 | Mouse (absolute pointer, the game's event handler) | ✅ |
 | Choosing a door, the pipe, arriving in a city | ✅ |
 | City streets, map, phone, computer | first screen seen, not played |
-| Sound and music (DIGPAK/MIDPAK) | ❌ the game runs its own silent path |
+| Voices (DIGPAK) | ✅ the characters speak: DIGPAK's INT 66h answered (`src/digpak.c`); the castle's opening lines measured at -30 dB |
+| Music (MIDPAK, XMIDI on OPL2) | ❌ not yet: MIDPAK is hidden, so the game skips its music |
 | Videos (`VIDEO/`) | untested |
 | Saving and loading | untested |
 | A full city, a full playthrough | not yet |

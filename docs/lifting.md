@@ -68,13 +68,45 @@ It is point-and-click, so the mouse is now:
   it. It is far-called from the timer tick, like the driver's IRQ, with the
   registers saved around it.
 
-## 6. Sound drivers: none
+## 6. Sound drivers: DIGPAK answered, MIDPAK not yet
 
 The game loads John Ratcliff's DIGPAK (`SOUNDRV.COM`) and MIDPAK
-(`MIDPAK.COM`) into its heap and calls their jump tables. They are not the
-game's code. A loaded driver that does nothing makes its voice clips fail
-(-5009 again), so the runtime reports both files as missing, and the game
-takes its own silent path. Sound means modelling their INT 66h interface.
+(`MIDPAK.COM`) into its heap, checks the "DIGPAK" mark at offset 3, and
+far-calls the init entry of their jump table at 200h. Everything after that
+is INT 66h. They are not the game's code.
+
+**Lift them, or answer INT 66h?** Lifting them the way Space Quest I's
+drivers are lifted (pcrecomp `codeblob16`: capture the code the game loaded,
+lift it, rebuild) was tried first, with the Sound Blaster Pro and AdLib
+drivers from the disc's `DRIVERS` folder. It does not fit here. The drivers
+land at a different paragraph on each run (8C0E, 8C1E, 8D2A), and are
+called through two spellings of one address (8C1E:0001 and 8C0E:0101). A
+capture is bound to one segment, so it cannot follow them. A run with them
+lifted then ran into the game's own code, overwritten. DIGPAK's side of
+INT 66h is nine calls with documented registers, so it is answered instead
+(`src/digpak.c`):
+
+- **init** (the jump table): AX 0, "installed" (machine.c);
+- **CheckIn**: the game reads the INT 66h vector and wants `KERN` 6 bytes
+  before the handler, as in the real driver (dos.c writes it at F000:0060);
+- **688h** play: DS:SI is the SNDSTRUC (far sound, length, far IsPlaying
+  flag, frequency). A clip is 8-bit unsigned PCM, mixed at the OPL's rate.
+  When it ends, the flag is cleared and the game's callback (**68Eh**: BX
+  offset, DX segment, with its DS) is far-called from the timer tick, as the
+  card's IRQ would. The game streams each voice in 16000-byte halves at
+  22000 Hz and queues the next half from that callback;
+- 689h status, 68Fh stop, 691h the callback back (AX offset, DX segment),
+  68Ch capabilities, 68Ah and 697h answered as a raw 8-bit card without
+  panning.
+
+Before, a driver that "loaded" but answered 0 to everything made the voice
+clips fail (-5009 again), so both files were hidden. Without a voice, the
+game also left the first speech bubble up and waited.
+
+MIDPAK is still hidden: its music is XMIDI on the OPL2 with `MIDPAK.AD`'s
+timbres, and answering it means an XMIDI sequencer. pcrecomp has one for
+Miles in `runtime/dos32/mss_xmidi.c`, which is tied to dos32. `--no-sound`
+hides DIGPAK too: the old silent path.
 
 ## Debugging aids added here
 

@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Voices: DIGPAK's INT 66h is answered (`src/digpak.c`): play (8-bit PCM at
+  the clip's rate), status, stop, the completion callback that streams each
+  voice in halves, and the `KERN` mark the game's CheckIn reads. The
+  characters speak; the castle's opening lines measure -30 dB RMS over 17 s
+  on netlab, and the scene moves on where it used to wait on the speech
+  bubble.
+- `--no-sound`: no DIGPAK, the game's own silent path.
+- `MIM_SNDLOG=1`: every INT 66h call to stderr.
+
+### Fixed
+- Files in the game's subfolders (`VOICE\YK\YK00A.SND`): the DOS layer
+  served only the data folder's own files.
+
+### Not yet
+- Music: MIDPAK stays hidden (it needs an XMIDI sequencer; docs/lifting.md).
+
 ## [0.1.0] - 2026-11-20
 
 ### Added

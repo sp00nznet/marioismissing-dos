@@ -29,6 +29,7 @@ typedef struct {
     const char *shots;        /* --shot-at "ms:file.bmp,..." */
     const char *wav;          /* --wav out.wav: the audio, no ffmpeg needed */
     int mute;
+    int no_sound;             /* --no-sound: no DIGPAK driver, the game's own silent path */
     int trace;                /* RECOMP_TRACE-ish logging of DOS calls */
     const char *args;         /* game command line tail */
     int scale;                /* window scale factor */
@@ -88,6 +89,10 @@ extern int g_tick_hold, g_recomp_tick_budget;
 
 /* audio.c: OPL2 (opl.cpp), Sound Blaster DSP + 8237 DMA, PC speaker */
 void audio_init(void);
+/* digpak.c: DIGPAK on INT 66h, the digitized voices */
+void digpak_int66(CPU *c);
+int  digpak_sample(void);
+void digpak_deliver(CPU *c);
 void audio_advance(uint64_t pit_ticks);    /* render up to this emulated time */
 int  audio_port_in(uint16_t port, uint8_t *v);
 int  audio_port_out(uint16_t port, uint8_t v);
