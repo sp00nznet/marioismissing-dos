@@ -20,6 +20,11 @@ All notable changes to this project are documented here. The format follows
 - Files in the game's subfolders (`VOICE\YK\YK00A.SND`): the DOS layer
   served only the data folder's own files.
 
+### Changed
+- EMS is pcrecomp's `runtime/recomp16/ems.h` (pcrecomp#238), with Space
+  Quest I's fix (a page mapped into a second window read back stale).
+  Checked on netlab: the same 60 s run and audio as before.
+
 ### Not yet
 - Music: MIDPAK stays hidden (it needs an XMIDI sequencer; docs/lifting.md).
 
